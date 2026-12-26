@@ -307,3 +307,34 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     render(parsed);
   });
 })();
+
+// ===== 不蒜子计数跨域名衔接（cenrywang.github.io → cenry.com.cfd）=====
+// 不蒜子按 Referer 域名分账本，换域名后新域名从零开始计数。
+// 这里把旧域名累计值（2026-12-26 读取：site_pv 606 / site_uv 380）作为基数叠加显示；
+// 不蒜子脚本异步回填数值后由 MutationObserver 再次叠加，重复回调不会无限累加。
+(function () {
+  if (typeof MutationObserver !== "function") return;
+  const baselines = [
+    { id: "busuanzi_value_site_pv", base: 606 },
+    { id: "busuanzi_value_site_uv", base: 380 }
+  ];
+  baselines.forEach(({ id, base }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let lastWritten = null;
+    const apply = () => {
+      const text = (el.textContent || "").trim();
+      if (lastWritten !== null && text === lastWritten) return;
+      const raw = parseInt(text, 10);
+      if (!Number.isFinite(raw)) return;
+      lastWritten = String(raw + base);
+      el.textContent = lastWritten;
+    };
+    new MutationObserver(apply).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+    apply();
+  });
+})();
